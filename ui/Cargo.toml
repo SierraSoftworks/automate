@@ -59,4 +59,4 @@ console_error_panic_hook = "0.1"
 [build-dependencies]
 # Writes the self-hosted font files into `fonts/` for Trunk to copy (see
 # `build.rs` and `index.html`).
-yewi-fonts = "0.2"
+yewi-fonts = "0.3"
