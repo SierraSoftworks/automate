@@ -1,5 +1,7 @@
 use crate::{
-    collectors::{Collector, RssCollector, incremental::IncrementalCollector},
+    collectors::{
+        Collector, RssCollector, incremental::IncrementalCollector, rss::entry_published,
+    },
     filter::Filterable,
 };
 use chrono::{DateTime, Utc};
@@ -83,7 +85,7 @@ impl XkcdCollector {
                     .to_string()
             })
             .unwrap_or_default();
-        let published = entry.published.unwrap_or(DateTime::UNIX_EPOCH);
+        let published = entry_published(&entry).unwrap_or(DateTime::UNIX_EPOCH);
 
         if let Some(content) = entry
             .summary
