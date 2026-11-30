@@ -12,6 +12,12 @@ updates:
           - "opentelemetry*"
           - "tracing*"
           - "tonic"
+  - directory: /ui
+    package-ecosystem: cargo
+    open-pull-requests-limit: 5
+    rebase-strategy: auto
+    schedule:
+      interval: daily
   - directory: /
     package-ecosystem: github-actions
     open-pull-requests-limit: 5
