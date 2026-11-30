@@ -1,5 +1,7 @@
 use crate::{
-    collectors::{Collector, RssCollector, incremental::IncrementalCollector},
+    collectors::{
+        Collector, RssCollector, incremental::IncrementalCollector, rss::entry_published,
+    },
     filter::Filterable,
 };
 use chrono::{DateTime, Utc};
@@ -75,7 +77,7 @@ fn parse_youtube_entry(entry: &Entry) -> YouTubeItem {
         .first()
         .map(|l| l.href.to_string())
         .unwrap_or_default();
-    let published = entry.published.unwrap_or(DateTime::UNIX_EPOCH);
+    let published = entry_published(entry).unwrap_or(DateTime::UNIX_EPOCH);
     let channel = entry
         .authors
         .first()

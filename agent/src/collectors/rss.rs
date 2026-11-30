@@ -39,6 +39,20 @@ pub struct RssCollector {
     pub feed_url: String,
 }
 
+/// Returns an entry's publication date as a `chrono` timestamp.
+///
+/// feed-rs 3.1 switched its model from `chrono` to `jiff`, while the rest of
+/// the agent (watermarks, SQLite storage, filters) still works in `chrono`, so
+/// we convert at this boundary. Splitting the nanosecond count with Euclidean
+/// division keeps the conversion correct for pre-epoch dates too.
+pub(crate) fn entry_published(entry: &Entry) -> Option<DateTime<Utc>> {
+    let nanos = entry.published.as_ref()?.timestamp().as_nanosecond();
+    DateTime::from_timestamp(
+        i64::try_from(nanos.div_euclid(1_000_000_000)).ok()?,
+        nanos.rem_euclid(1_000_000_000) as u32,
+    )
+}
+
 impl RssCollector {
     pub fn new(feed_url: impl ToString) -> Self {
         Self {
@@ -156,7 +170,7 @@ impl IncrementalCollector for RssCollector {
                     .into_iter()
                     .filter(|item| {
                         previous_published
-                            .map(|wm| wm < item.published.unwrap_or(DateTime::UNIX_EPOCH))
+                            .map(|wm| wm < entry_published(item).unwrap_or(DateTime::UNIX_EPOCH))
                             .unwrap_or(true)
                     })
                     .collect()
@@ -164,7 +178,7 @@ impl IncrementalCollector for RssCollector {
 
         let new_published = items
             .iter()
-            .filter_map(|item| item.published)
+            .filter_map(entry_published)
             .max()
             .or(previous_published)
             .unwrap_or_else(Utc::now);
