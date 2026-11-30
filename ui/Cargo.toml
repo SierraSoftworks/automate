@@ -20,7 +20,7 @@ yew-router = "0.20"
 # the layouts that are specific to this application.
 yewi = { version = "0.3", features = ["csr", "router", "markdown", "serde_json", "chrono"] }
 
-gloo-net = "0.5"
+gloo-net = "0.8"
 gloo-utils = "0.2"
 gloo-timers = { version = "0.4", features = ["futures"] }
 
