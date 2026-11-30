@@ -1358,9 +1358,9 @@ dependencies = [
 
 [[package]]
 name = "yewi-fonts"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7a765a63a634cd3c0a85bc8ce8c96273dff82f6ec809131d1801917b344ce80c"
+checksum = "5b48b52629ee425fed1b4afde2064e83d0379a5afe80802d5344446e2d83e5a4"
 
 [[package]]
 name = "zerocopy"
