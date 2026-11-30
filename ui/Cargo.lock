@@ -1364,9 +1364,9 @@ dependencies = [
 
 [[package]]
 name = "yewi"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fe311a4471b9b542d8c5e55c562e5fd52123ed4512417a01a63a79baabc65ec4"
+checksum = "10a77a914a91c91108674275e711aeec1a4925dd108d506fc9b9492f1e934e97"
 dependencies = [
  "chrono",
  "grass",

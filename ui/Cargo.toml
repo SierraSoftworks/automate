@@ -18,7 +18,7 @@ yew-router = "0.20"
 # The design system every control and the page chrome come from. Its stylesheet
 # is compiled into the crate and installed by `main`; `styles.scss` only adds
 # the layouts that are specific to this application.
-yewi = { version = "0.2", features = ["csr", "router", "markdown", "serde_json", "chrono"] }
+yewi = { version = "0.3", features = ["csr", "router", "markdown", "serde_json", "chrono"] }
 
 gloo-net = "0.5"
 gloo-utils = "0.2"
