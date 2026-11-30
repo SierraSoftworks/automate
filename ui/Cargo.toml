@@ -22,7 +22,7 @@ yewi = { version = "0.2", features = ["csr", "router", "markdown", "serde_json",
 
 gloo-net = "0.5"
 gloo-utils = "0.2"
-gloo-timers = { version = "0.3", features = ["futures"] }
+gloo-timers = { version = "0.4", features = ["futures"] }
 
 # Shared futures so concurrent 401-driven session refreshes coalesce onto a
 # single renewal (see `auth::refresh_session`).
