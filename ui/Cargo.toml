@@ -21,7 +21,7 @@ yew-router = "0.20"
 yewi = { version = "0.3", features = ["csr", "router", "markdown", "serde_json", "chrono"] }
 
 gloo-net = "0.8"
-gloo-utils = "0.2"
+gloo-utils = "0.3"
 gloo-timers = { version = "0.4", features = ["futures"] }
 
 # Shared futures so concurrent 401-driven session refreshes coalesce onto a

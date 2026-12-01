@@ -56,7 +56,7 @@ dependencies = [
  "futures",
  "gloo-net 0.8.0",
  "gloo-timers 0.4.1",
- "gloo-utils 0.2.0",
+ "gloo-utils 0.3.1",
  "js-sys",
  "log",
  "serde",
