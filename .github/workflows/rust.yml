@@ -284,7 +284,7 @@ jobs:
             setup: |
               sudo apt update && sudo apt install -y musl-tools
 
-    steps: &build-steps
+    steps:
       - name: Run setup script
         if: matrix.setup
         run: ${{ matrix.setup }}
@@ -361,42 +361,6 @@ jobs:
         with:
           name: ${{ env.APP_NAME }}-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.extension }}
           path: target/${{ matrix.target }}/release/${{ env.APP_NAME }}${{ matrix.extension }}
-
-  build-macos:
-    name: ${{ matrix.os }}-${{ matrix.arch }}-release
-    runs-on: ${{ matrix.run_on }}
-    # macOS runners are scarce, so Apple builds only run when preparing a release.
-    if: github.event_name == 'release'
-
-    permissions:
-      actions: read
-      contents: write
-      id-token: write
-    needs:
-      - deduplicate
-      - version
-      - ui
-
-    strategy:
-      matrix:
-        include:
-          # Apple MacOS builds
-          - arch: amd64
-            run_on: macos-latest
-            os: darwin
-            target: x86_64-apple-darwin
-            extension: ""
-            setup: ""
-            cargo-flags: "-p automate --features openssl-vendored"
-          - arch: arm64
-            run_on: macos-latest
-            os: darwin
-            target: aarch64-apple-darwin
-            extension: ""
-            setup: ""
-            cargo-flags: "-p automate --features openssl-vendored"
-
-    steps: *build-steps
 
   ci:
     name: CI
@@ -607,7 +571,6 @@ jobs:
     if: github.event_name == 'release'
     needs:
       - build
-      - build-macos
     steps:
       - name: Update Homebrew Tap
         uses: SierraSoftworks/actions-tap@v1
