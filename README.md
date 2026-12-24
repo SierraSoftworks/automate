@@ -14,7 +14,7 @@ and recovered once the monitor comes back).
 
 ## Installation
 
-Install with [Homebrew](https://brew.sh):
+Install with [Homebrew](https://brew.sh) on Linux:
 
 ```sh
 brew install sierrasoftworks/tap/automate
