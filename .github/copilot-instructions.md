@@ -210,7 +210,7 @@ All code changes must meet the following criteria:
 The project uses GitHub Actions for CI/CD:
 - **Check job:** Runs formatting and Clippy checks
 - **Test job:** Runs test suite with coverage reporting
-- **Build job:** Builds for multiple platforms (Linux, Windows, macOS on x86_64 and ARM64)
+- **Build job:** Builds for Linux (x86_64 and ARM64) and Windows (x86_64)
 - **Docker jobs:** Builds and publishes Docker images on release
 
 ## Common Tasks
