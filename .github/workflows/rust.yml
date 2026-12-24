@@ -284,18 +284,6 @@ jobs:
             setup: |
               sudo apt update && sudo apt install -y musl-tools
 
-          # Apple MacOS builds
-          - arch: amd64
-            run_on: macos-latest
-            os: darwin
-            target: x86_64-apple-darwin
-            cargo-flags: "-p automate --features openssl-vendored"
-          - arch: arm64
-            run_on: macos-latest
-            os: darwin
-            target: aarch64-apple-darwin
-            cargo-flags: "-p automate --features openssl-vendored"
-
     steps:
       - name: Run setup script
         if: matrix.setup
