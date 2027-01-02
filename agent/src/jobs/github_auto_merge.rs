@@ -5,7 +5,7 @@ use crate::jobs::subject_key;
 use crate::prelude::*;
 use crate::publishers::TodoistTarget;
 use crate::publishers::{TodoistUpsertTask, TodoistUpsertTaskPayload};
-use crate::services::{AutoMergeOutcome, GitHubAppClient, GitHubClient};
+use crate::services::{AutoMergeOutcome, GitHubAppClient, GitHubClient, MergeMethod, MergeOutcome};
 use crate::webhooks::GitHubPullRequestEvent;
 
 /// What the GitHub webhook hands this job.
@@ -78,6 +78,11 @@ pub struct GitHubAutoMergeConfig {
     #[serde(default = "default_auto_merge_filter")]
     pub filter: Filter,
 
+    /// How matching pull requests are merged. One choice for every repository
+    /// the workflow serves, so it has to be a method all of them allow.
+    #[serde(default)]
+    pub merge_method: MergeMethod,
+
     /// Whether to leave an approving review on matching pull requests, which
     /// repositories with a required-review branch protection rule need before
     /// auto-merge can complete.
@@ -93,6 +98,7 @@ impl Default for GitHubAutoMergeConfig {
         Self {
             enabled: false,
             filter: default_auto_merge_filter(),
+            merge_method: MergeMethod::default(),
             approve: false,
             approval_message: default_approval_message(),
         }
@@ -267,6 +273,44 @@ impl GitHubAutoMergeWorkflow {
         .await
     }
 
+    /// Raises a reminder that the repository does not allow the merge method
+    /// this workflow uses.
+    ///
+    /// Keyed on the repository, like the reminder above, but separately from it:
+    /// a repository can have both problems, and fixing one says nothing about
+    /// the other.
+    async fn request_merge_method(
+        event: &GitHubPullRequestEvent,
+        method: MergeMethod,
+        todoist: &TodoistTarget,
+        services: &(impl Services + Send + Sync + 'static),
+    ) -> Result<(), human_errors::Error> {
+        let repository = &event.repository.full_name;
+        let unique_key = format!("github/auto-merge/merge-method/{repository}");
+
+        warn!(
+            "{repository} does not allow {method}, so pull request {event} cannot be merged automatically; raising a reminder."
+        );
+
+        TodoistUpsertTask::dispatch(
+            TodoistUpsertTaskPayload {
+                unique_key: unique_key.clone(),
+                title: format!(
+                    "[**{repository}**](https://github.com/{repository}/settings): Allow {method} or change the merge method"
+                ),
+                description: Some(format!(
+                    "Pull requests could not be merged automatically because {repository} does not allow {method}.\n\nEither allow {method} under https://github.com/{repository}/settings, or choose a different **Merge method** in the Automate workflow. Pull requests which are already open need merging by hand."
+                )),
+                priority: Some(2),
+                config: todoist.clone(),
+                ..Default::default()
+            },
+            Some(unique_key.into()),
+            services,
+        )
+        .await
+    }
+
     /// Raises a reminder that the App installation may not act on this
     /// repository.
     ///
@@ -411,18 +455,35 @@ impl Job for GitHubAutoMergeWorkflow {
             }
         }
 
-        match client.enable_auto_merge(&job.pull_request.node_id).await? {
+        let method = auto_merge.merge_method;
+
+        match client
+            .enable_auto_merge(&job.pull_request.node_id, method)
+            .await?
+        {
             AutoMergeOutcome::Enabled => {
                 info!("Enabled auto-merge on pull request {job}.");
             }
             AutoMergeOutcome::Mergeable => {
-                if client.merge_pull_request(&job.pull_request.node_id).await? {
-                    info!("Merged pull request {job}, which had nothing left to wait for.");
-                } else {
-                    warn!(
-                        "Pull request {job} could neither have auto-merge enabled nor be merged."
-                    );
+                match client
+                    .merge_pull_request(&job.pull_request.node_id, method)
+                    .await?
+                {
+                    MergeOutcome::Merged => {
+                        info!("Merged pull request {job}, which had nothing left to wait for.");
+                    }
+                    MergeOutcome::MethodNotAllowed => {
+                        Self::request_merge_method(job, method, todoist, services).await?;
+                    }
+                    MergeOutcome::Declined => {
+                        warn!(
+                            "Pull request {job} could neither have auto-merge enabled nor be merged."
+                        );
+                    }
                 }
+            }
+            AutoMergeOutcome::MethodNotAllowed => {
+                Self::request_merge_method(job, method, todoist, services).await?;
             }
             AutoMergeOutcome::Forbidden => {
                 warn!(
@@ -612,6 +673,7 @@ mod tests {
         let config = GitHubAutoMergeConfig {
             enabled: true,
             approve: true,
+            merge_method: MergeMethod::Squash,
             filter: Filter::new(r#"author == "notheotherben""#).unwrap(),
             ..Default::default()
         };
@@ -623,6 +685,7 @@ mod tests {
 
         assert!(round_tripped.enabled);
         assert!(round_tripped.approve);
+        assert_eq!(round_tripped.merge_method, MergeMethod::Squash);
         assert_eq!(round_tripped.filter.raw(), r#"author == "notheotherben""#);
         assert_eq!(round_tripped.approval_message, DEFAULT_APPROVAL_MESSAGE);
     }
@@ -636,6 +699,7 @@ mod tests {
 
         assert_eq!(empty.filter.raw(), DEFAULT_AUTO_MERGE_FILTER);
         assert_eq!(empty.approval_message, DEFAULT_APPROVAL_MESSAGE);
+        assert_eq!(empty.merge_method, MergeMethod::Merge);
     }
 
     #[test]
@@ -690,6 +754,38 @@ mod tests {
             reminders[0].payload.title,
             "[**example/repo**](https://github.com/example/repo/settings): Enable auto-merge"
         );
+    }
+
+    #[tokio::test]
+    async fn repositories_which_refuse_the_merge_method_raise_a_single_reminder() {
+        let services = crate::testing::mock_services()
+            .await
+            .expect("build mock services");
+
+        let first = event("opened", "dependabot[bot]");
+        let mut second = first.clone();
+        second.number = 2;
+
+        for pull_request in [&first, &second] {
+            GitHubAutoMergeWorkflow::request_merge_method(
+                pull_request,
+                MergeMethod::Squash,
+                &TodoistTarget::default(),
+                &services,
+            )
+            .await
+            .expect("the reminder should be raised");
+        }
+
+        let reminders = services
+            .queue()
+            .peek::<_, TodoistUpsertTaskPayload>(TodoistUpsertTask::partition(), 10)
+            .await
+            .expect("peek the Todoist upsert queue");
+
+        assert_eq!(reminders.len(), 1);
+        assert!(reminders[0].payload.title.contains("example/repo"));
+        assert!(reminders[0].payload.title.contains("squash merging"));
     }
 
     /// A private repository cannot necessarily turn auto-merge on at all, so the

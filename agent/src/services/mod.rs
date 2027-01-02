@@ -11,7 +11,7 @@ mod github;
 mod github_app;
 
 pub use alphavantage::AlphaVantageClient;
-pub use github::{AutoMergeOutcome, GitHubClient};
+pub use github::{AutoMergeOutcome, GitHubClient, MergeMethod, MergeOutcome};
 pub use github_app::{GitHubAppClient, GitHubInstallation};
 use tracing_batteries::Session;
 

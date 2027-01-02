@@ -488,8 +488,8 @@ impl GitHubWebhook {
     /// so a form left untouched and a configuration that omitted the section
     /// describe the same behaviour rather than two behaviours that happen to
     /// coincide today.
-    fn auto_merge_fields() -> [automate_api::FieldDescriptor; 4] {
-        use automate_api::{FieldDescriptor, FieldKind};
+    fn auto_merge_fields() -> [automate_api::FieldDescriptor; 5] {
+        use automate_api::{FieldDescriptor, FieldKind, OptionItem};
 
         [
             FieldDescriptor::new(
@@ -512,6 +512,21 @@ impl GitHubWebhook {
                 "Which pull requests to act on. The default is newly opened Dependabot ones, which is the case this exists for.",
             )
             .with_default(crate::jobs::DEFAULT_AUTO_MERGE_FILTER),
+            FieldDescriptor::new(
+                crate::config_path!(GitHubWebhookConfig: auto_merge.merge_method),
+                "Merge method",
+                FieldKind::Select {
+                    options: vec![
+                        OptionItem::new("merge", "Merge commit").as_default(),
+                        OptionItem::new("squash", "Squash and merge"),
+                        OptionItem::new("rebase", "Rebase and merge"),
+                    ],
+                },
+            )
+            .with_help(
+                "How to merge them. Every repository this workflow covers has to allow it; you get a Todoist task for any that doesn't.",
+            )
+            .with_default("merge"),
             FieldDescriptor::new(
                 crate::config_path!(GitHubWebhookConfig: auto_merge.approve),
                 "Approve them too",
@@ -2153,6 +2168,10 @@ mod tests {
                 serde_json::to_value(&omitted.auto_merge.filter).unwrap(),
             ),
             (
+                crate::config_path!(GitHubWebhookConfig: auto_merge.merge_method),
+                serde_json::to_value(omitted.auto_merge.merge_method).unwrap(),
+            ),
+            (
                 crate::config_path!(GitHubWebhookConfig: auto_merge.approve),
                 serde_json::to_value(omitted.auto_merge.approve).unwrap(),
             ),
@@ -2219,6 +2238,7 @@ mod tests {
                 "connection",
                 "auto_merge.enabled",
                 "auto_merge.filter",
+                "auto_merge.merge_method",
                 "auto_merge.approve",
                 "auto_merge.approval_message",
                 "attention.enabled",
