@@ -300,7 +300,7 @@ jobs:
           components: llvm-tools-preview
 
       - name: Install protoc
-        uses: SierraSoftworks/setup-protoc@v3.0.3
+        uses: SierraSoftworks/setup-protoc@v3.0.4
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
